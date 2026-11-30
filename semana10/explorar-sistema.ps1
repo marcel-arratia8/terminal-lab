@@ -44,4 +44,26 @@ Show-Seccion -Path "/bin" -Desc "Programas esenciales."
 Show-Seccion -Path "/tmp" -Desc "Archivos temporales."
 Show-Seccion -Path "/proc" -Desc "Informacion virtual del kernel."
 
+Write-Output "=== Descubrimiento ==="
+
+Write-Output "Cmdlets con el sustantivo Item:"
+
+Get-Command -Noun Item -CommandType Cmdlet |
+    Select-Object Name, Source |
+    Format-Table -AutoSize |
+    Out-String |
+    Write-Output
+
+Write-Output "Ayuda de Get-ChildItem:"
+
+Get-Help Get-ChildItem |
+    Select-Object Name, Synopsis |
+    Format-List |
+    Out-String |
+    Write-Output
+
+Write-Output "Cantidad de elementos en /etc:"
+
+(Get-ChildItem -LiteralPath /etc -ErrorAction SilentlyContinue).Count
+
 Write-Output "Exploracion completada."
