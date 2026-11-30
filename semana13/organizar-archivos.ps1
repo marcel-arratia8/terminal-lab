@@ -45,3 +45,44 @@ Write-Output "Archivos disponibles: $(@(Get-ChildItem $Mezcla -File).Count)"
 if ($SoloGenerar) {
     return
 }
+$categorias = "scripts", "documentos", "imagenes", "registros", "otros"
+
+foreach ($categoria in $categorias) {
+    New-Item -ItemType Directory -Force `
+        -Path (Join-Path $Dest $categoria) | Out-Null
+}
+
+Get-ChildItem $Mezcla -File |
+    Group-Object Extension |
+    ForEach-Object {
+        $ext = $_.Name
+
+        $destino = switch ($ext) {
+            ".sh"  { "$Dest/scripts" }
+            ".txt" { "$Dest/documentos" }
+            ".md"  { "$Dest/documentos" }
+            ".jpg" { "$Dest/imagenes" }
+            ".png" { "$Dest/imagenes" }
+            ".log" { "$Dest/registros" }
+            default { "$Dest/otros" }
+        }
+
+        if ($PSCmdlet.ShouldProcess("$($_.Count) archivos $ext", "Mover a $destino")) {
+            $_.Group | Move-Item -Destination $destino -Force
+        }
+    }
+    if ($PSCmdlet.ShouldProcess("resumen.csv", "Exportar resumen")) {
+
+    $resumen = Get-ChildItem $Dest -Directory |
+        Select-Object `
+        @{Name='Categoria'; Expression={$_.Name}},
+        @{Name='Cantidad'; Expression={(Get-ChildItem $_.FullName -File | Measure-Object).Count}},
+        @{Name='Bytes'; Expression={(Get-ChildItem $_.FullName -File | Measure-Object Length -Sum).Sum}}
+
+    $resumen | Export-Csv -Path (Join-Path $Base "resumen.csv") -NoTypeInformation
+
+    $resumen |
+        Format-Table -AutoSize | Out-String | Write-Output
+
+    Write-Output "Resumen escrito en resumen.csv"
+}
