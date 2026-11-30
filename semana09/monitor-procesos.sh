@@ -19,3 +19,29 @@ echo ""
 echo "=== Conteo por estado ==="
 ps -u "$USER" -o stat | tail -n +2 | cut -c1 | sort | uniq -c
 echo ""
+echo "=== Proceso de prueba ==="
+
+sleep 60 &
+PID=$!
+
+echo "Proceso de prueba lanzado con PID=$PID"
+ps -p "$PID" -o pid,stat,cmd
+jobs -l
+echo ""
+
+echo "=== Terminacion en dos etapas ==="
+
+kill -TERM "$PID" || true
+sleep 1
+
+if kill -0 "$PID" 2>/dev/null; then
+    kill -KILL "$PID"
+    echo "No respondio a SIGTERM: se envio SIGKILL"
+else
+    echo "Termino correctamente con SIGTERM"
+fi
+
+wait "$PID" 2>/dev/null || true
+
+echo ""
+echo "Monitoreo completado."
